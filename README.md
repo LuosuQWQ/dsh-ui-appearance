@@ -93,7 +93,7 @@ git clone https://github.com/LuosuQWQ/dsh-ui-appearance.git
 
 ## Requirements
 
-- DeepSeek Harness 0.2.x (developed against 0.2.2-rc.5), running the web UI — the desktop app and `dsh web` share the same interface.
+- DeepSeek Harness 0.3.x (adapted for 0.3.0-rc.2), running the web UI — the desktop app and `dsh web` share the same interface.
 - No extra npm packages and no external service.
 - A wallpaper: two defaults (花与大肥鱼 version1 / version2) ship with the plugin, and a fresh install starts on version2. Drop your own JPEG/PNG/WebP/GIF (12 MB or less each) into the wallpaper folder to add more.
 

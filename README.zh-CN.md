@@ -82,7 +82,7 @@ git clone https://github.com/LuosuQWQ/dsh-ui-appearance.git
 
 ## 运行要求
 
-- DeepSeek Harness 0.2.x（基于 0.2.2-rc.5 开发验证），运行的是网页界面——桌面版和 `dsh web` 用的是同一个界面。
+- DeepSeek Harness 0.3.x（适配 0.3.0-rc.2），运行的是网页界面——桌面版和 `dsh web` 用的是同一个界面。
 - 不需要额外的 npm 包，也不需要外部服务。
 - 壁纸：随包附带两张默认壁纸（花与大肥鱼 version1 / version2），未配置过的新用户默认使用 version2。想加自己的图片，把 JPEG/PNG/WebP/GIF（单张不超过 12 MB）放进壁纸文件夹即可。
 

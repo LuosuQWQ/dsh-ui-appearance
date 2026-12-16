@@ -85,6 +85,17 @@ check('预热结束会清掉临时样式', prewarm.includes("removeProperty('opa
 const click = slice('const sidebarToggleClick = (e) => {', "window.addEventListener('pointerdown'")
 check('点击开关不再同步跑 applyBackground', !click.includes('applyBackground('))
 check('点击开关会开启动效窗口', click.includes('enterMotion(340)'))
+// 回归：快速连续切换自动隐藏时，第二次 pin 曾把已经 fixed 的元素当成"原始样式"拍进快照，
+// 360ms 后把 position:fixed + 当时的窗口高度又写回去，窗口变大后底栏停在半空。
+const pin = slice('if (pinRoot && pinHeight > 1', 'if (!active) return')
+check('临时 pin 只在没有基线时抓取原始行内样式', pin.includes('if (sidebarPin === null)') && pin.includes('rootStyle: read(pinRoot, SIDEBAR_PIN_PROPERTIES)'))
+check('重复 pin 不再把 pinned 样式当基线快照', !pin.includes('const snapRoot') && !pin.includes('apply(pinRoot, snapRoot)'))
+check('pin 计时器通过 releaseSidebarPin 恢复并重新同步当前模式', pin.includes('releaseSidebarPin(true)'))
+const releasePin = slice('const releaseSidebarPin = (resync = false) => {', '// 给"非会话"的主面板根节点打标')
+check('releaseSidebarPin 先清定时器再还原基线', releasePin.includes('clearTimeout(sidebarPinTimer)') && releasePin.includes('restoreInlineProperties(pin.root, pin.rootStyle)'))
+check('releaseSidebarPin 恢复后按当前自动隐藏状态重新应用侧栏列', releasePin.includes('if (resync && pin.root.isConnected) applySidebarColumns(current)'))
+check('卸载时释放尚未到期的临时 pin', source.includes('releaseSidebarPin(); cancelAnimationFrame(frame);'))
+check('侧栏 root 的行内样式快照使用 CSS 属性名（camelCase 在 style.setProperty 里是无效的）', source.includes("sidebarRootStyleState.set(root, { 'margin-left':") && source.includes("'will-change': [root.style.getPropertyValue('will-change')"))
 
 // —— 2. 样式：右栏毛玻璃在滑动期间摘掉 + 内容延迟入场 ——
 const popup = slice('const POPUP_STYLE = `', 'const appearanceRootStyles')

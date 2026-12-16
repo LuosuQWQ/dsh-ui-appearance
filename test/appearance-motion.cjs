@@ -107,6 +107,12 @@ check('右栏宽度行内值优先于计算值，计算值按需才读', panelWi
 check('全屏时跳过会解析成整屏宽度的计算值', panelWidth.includes('if (fullscreen) return 0') && panelWidth.indexOf('if (fullscreen) return 0') < panelWidth.indexOf('getComputedStyle(panel)'))
 check('全屏复用宿主保留轨道（包括显式 0），不把整屏宽度写进第三轨', frameSync.includes('if (fullscreen) {') && frameSync.includes('nativeTrack !== null && nativeTrack < frameWidth') && frameSync.includes('rightbarTrackPx < frameWidth'))
 check('覆盖式弹窗补轨与输出共用官方中间列下限', frameSync.includes('HOST_CENTER_MIN_PX') && !source.includes('MIN_CENTER_PX = 300'))
+// 回归：frame 原本只是 overflow:hidden，仍是可编程滚动容器。屏外右栏面板把 scrollWidth 撑大后，
+// 焦点/光标回卷或 scrollIntoView 会把 frame.scrollLeft 留在 111px 之类的位置，整排侧栏和
+// 会话列被左移、右侧永久空出一条；即使右栏已关闭、窗口没开右栏也会出现。overflow:clip 不是滚动容器。
+const frameStyle = templateOf('const STYLE =')
+check('真正的 AppFrame 用 overflow:clip 禁止被横向滚动留出右侧空条', /\[class\*=frame\]:has\(> \[class\*=centerCol\]\)\{overflow:clip!important\}/.test(frameStyle))
+check('overflow:clip 只作用于 AppFrame，不裁掉嵌套 frame 组件的浮层', !/\[class\*=frame\]\{[^}]*overflow:clip!important/.test(frameStyle))
 
 // —— 2. 样式：右栏毛玻璃在滑动期间摘掉 + 内容延迟入场 ——
 const popup = slice('const POPUP_STYLE = `', 'const appearanceRootStyles')

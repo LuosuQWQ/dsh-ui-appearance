@@ -96,6 +96,17 @@ check('releaseSidebarPin 先清定时器再还原基线', releasePin.includes('c
 check('releaseSidebarPin 恢复后按当前自动隐藏状态重新应用侧栏列', releasePin.includes('if (resync && pin.root.isConnected) applySidebarColumns(current)'))
 check('卸载时释放尚未到期的临时 pin', source.includes('releaseSidebarPin(); cancelAnimationFrame(frame);'))
 check('侧栏 root 的行内样式快照使用 CSS 属性名（camelCase 在 style.setProperty 里是无效的）', source.includes("sidebarRootStyleState.set(root, { 'margin-left':") && source.includes("'will-change': [root.style.getPropertyValue('will-change')"))
+// 回归：DSH 0.3 把右栏面板宽度变量从 --dsh-sidebar-width 改为
+// --dsh-sidebar-right-panel-width。只读旧名会算成 0，右栏展开途中把第三轨从面板宽度打回 0，
+// 打断 grid 过渡，侧栏停在负偏移一半的位置（窗口右侧还空一块）。
+const frameSync = slice('const syncFrameColumns = (frameRoot, autoHide, wideW, instant) => {', '// DSH 0.1.5 的右侧文档预览')
+check('右栏宽度变量 DSH 0.3 新名在前、旧名兜底', /const PANEL_WIDTH_VARS = \['--dsh-sidebar-right-panel-width', '--dsh-sidebar-width'\]/.test(source))
+const panelWidth = slice('const panelWidthPx = () => {', 'let track = 0')
+check('右栏宽度只接受正的纯 px 值（0px/calc 不冒充宽度）', source.includes('const pxValue = (value) =>') && source.includes('match === null') && source.includes('px > 0 ? Math.round(px) : 0'))
+check('右栏宽度行内值优先于计算值，计算值按需才读', panelWidth.includes('panel.style.width') && panelWidth.includes('panel.style.getPropertyValue(name)') && panelWidth.indexOf('panel.style.getPropertyValue(name)') < panelWidth.indexOf('getComputedStyle(panel)'))
+check('全屏时跳过会解析成整屏宽度的计算值', panelWidth.includes('if (fullscreen) return 0') && panelWidth.indexOf('if (fullscreen) return 0') < panelWidth.indexOf('getComputedStyle(panel)'))
+check('全屏复用宿主保留轨道（包括显式 0），不把整屏宽度写进第三轨', frameSync.includes('if (fullscreen) {') && frameSync.includes('nativeTrack !== null && nativeTrack < frameWidth') && frameSync.includes('rightbarTrackPx < frameWidth'))
+check('覆盖式弹窗补轨与输出共用官方中间列下限', frameSync.includes('HOST_CENTER_MIN_PX') && !source.includes('MIN_CENTER_PX = 300'))
 
 // —— 2. 样式：右栏毛玻璃在滑动期间摘掉 + 内容延迟入场 ——
 const popup = slice('const POPUP_STYLE = `', 'const appearanceRootStyles')

@@ -50,7 +50,7 @@ check('runSync 先判断动效窗口', runSync.includes('motionActive()') && run
 
 const observer = slice('const mo = new MutationObserver((records) => {', 'mo.observe(document.body')
 check('MutationObserver 回调里不再直接 applyBackground', observer.length > 0 && !observer.includes('applyBackground'))
-check('MutationObserver 回调走合并同步', observer.includes('scheduleSync()'))
+check('MutationObserver 回调走合并同步', observer.includes('scheduleSync(true)'))
 check('右栏展开被登记为动效窗口', observer.includes("attributeName === 'data-sidebar-right-open'") && observer.includes('enterMotion(420)'))
 
 const columns = stripComments(slice('const scheduleColumns = () => {', 'const watchColumns'))
@@ -174,6 +174,27 @@ check('视差走合成器 transform 且值不变不写', parallax.includes('tran
 check('壁纸层常驻合成层', mainStyle.includes('will-change:transform'))
 
 check('新增定时器/rAF 在卸载时清理', source.includes('if (fullSyncTimer !== null) { clearTimeout(fullSyncTimer); fullSyncTimer = null }') && source.includes('if (lightSyncFrame !== 0) { cancelAnimationFrame(lightSyncFrame); lightSyncFrame = 0 }'))
+
+// —— 5b. 长会话滚动回归（2026-12-25）——
+// 真实复现：流式输出且会话很长时，向上翻看历史仍每帧强制读 scrollHeight；滚到底时
+// 无条件写 hidden 又触发自己的观察者，把全量主题同步拉成每帧一次。
+const applyBg = slice('function applyBackground(s, theme) {', 'function LivePreview')
+check('根 CSS 变量值未变时不重复写', applyBg.includes("if (root.style.getPropertyValue(k) !== appliedValue) root.style.setProperty(k, appliedValue)"))
+check('主题 override 只创建一次，不每次全量同步重建', /if \(bgUrl\) \{\s*if \(appearanceThemeDisposer === null/.test(applyBg) && !applyBg.includes('appearanceThemeDisposer = typeof theme?.overrideTokens') && applyBg.includes('appearanceThemeDisposer = null'))
+
+const runSyncNow = slice('const runSync = () => {', 'const scheduleSync =')
+check('只有结构同步才重新应用全套样式与主题', runSyncNow.includes('if (needsStyles) { applyBackground(current, theme); tagDom() }') && runSyncNow.includes('else tagMainPanels()'))
+check('普通 DOM 去抖不经过 applyBackground/tagDom', !runSyncNow.includes('applyBackground(current, theme); tagDom(); ensureLatestButton'))
+check('普通 DOM 去抖不强制量气泡几何（offset/client 尺寸）', runSyncNow.includes('if (needsStyles) measureLatestButton(conversationScrollElement)') && !runSyncNow.includes('watchColumns(); measureLatestButton'))
+check('新增按钮只扫描新增子树', source.includes('hideLegacyScrollButtonsIn(node)') && slice('const hideLegacyScrollButtonsIn = (root) => {', 'const hideLegacyScrollButtons = () => {').includes('getElementsByTagName'))
+check('增量按钮检查只作用于活动会话', slice('const hideLegacyScrollButton = (button) => {', 'const hideLegacyScrollButtonsIn').includes("button.closest('[data-phase=\"active\"]') === null"))
+check('自己的最新消息按钮切换 hidden 不触发全量同步', observer.includes('if (record.target === latestButton) continue'))
+
+const scrollSched = slice('const runConversationScrollFollowup = () => {', 'const ensureLatestButton')
+check('翻看历史时不贴底、也不反复量 scrollHeight', scrollSched.includes('if (!followConversation)') && scrollSched.includes('if (!nextRoot || nextRoot === conversationRoot) return'))
+check('流式自动贴底每帧最多一次且保留第二帧', scrollSched.includes('conversationScrollDirty') && scrollSched.includes('requestAnimationFrame(runConversationScrollFrame)') && scrollSched.includes('requestAnimationFrame(runConversationScrollFollowup)'))
+check('流式滚动 follow-up 在卸载时被取消', source.includes('cancelAnimationFrame(conversationScrollFollowup)'))
+check('滚动通知只在 hidden 实际变化时写', source.includes('if (latestButton && latestButton.hidden !== atBottom) latestButton.hidden = atBottom'))
 
 
 // —— 6. 设置页：壁纸文件夹按钮 + 中文名 + 控件美化 ——

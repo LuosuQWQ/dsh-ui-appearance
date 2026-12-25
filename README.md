@@ -45,7 +45,7 @@ Wallpaper and glass effects are easy to add and easy to make a long session stut
 
 | | dsh-ui-appearance | a naive wallpaper layer |
 | --- | --- | --- |
-| Long sessions | debounced full syncs, cheap light syncs, cached measurement, a tooltip observer that ignores its own mutations | re-layout on every streamed token |
+| Long sessions | full style sync only for structural changes, a reused theme override, incremental new-button checks, coalesced scroll frames, cached measurement, and a tooltip observer that ignores its own mutations | re-layout on every streamed token |
 | Sources | a folder you pick, with decoded Chinese names; only images are served | paste a path |
 | Scope | conversation card, composer, settings panel and sidebar tuned separately | one global opacity |
 | Privacy | CSS only, served by your own DSH; no network, no CDN | often loads remote assets |
@@ -216,6 +216,7 @@ Open Settings (the gear icon) and pick 外观. The page is organised as 壁纸�
 - The client half is a web client module. It appends its own `<style>` elements, builds a fixed wallpaper layer plus a mask layer, publishes the settings as CSS custom properties on `<html>`, and keeps the app frame's grid columns in sync with the sidebar and the right-hand preview panel.
 - Settings are applied from localStorage immediately and mirrored to `config.json` by the host, which validates every numeric value on save.
 - The bundle only adds CSS and marks the official containers it needs; disabling it removes those marks and styles again.
+- During streaming, structural changes (switching Sessions/panels or opening the right sidebar) are separated from ordinary message growth. Only structural changes reapply the stylesheet state; new messages get incremental button checks and cheap marker refreshes, while auto-follow runs at most one scroll measurement per frame (with a second frame for late layout). CSS variables, the theme override and cached measurements are written only when they change. Scrolling up to read history schedules no auto-follow work and reads no `scrollHeight`, so streaming cost no longer grows with the number of messages already on screen.
 
 ## Limitations
 
@@ -263,5 +264,4 @@ Every `/bg/*` route runs the Host admission check (`ctx.connection.requestReject
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
 

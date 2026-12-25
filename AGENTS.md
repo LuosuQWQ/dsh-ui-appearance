@@ -31,7 +31,7 @@ Tell the owner, in one short message: restart DSH, open **Settings → Appearanc
 ## Constraints for contributors
 
 - Do not add personal wallpapers or machine paths to the repository or the packed tarball.
-- Keep per-frame work out of the streaming hot path (debounced sync, cached measurements).
+- Keep per-frame work out of the streaming hot path: ordinary message growth must not re-run `applyBackground`/`tagDom`; keep the theme override cached; ignore the plugin's own `hidden` toggles; coalesce follow-up scroll frames; and skip auto-scroll measurements while the reader is scrolled up.
 - `npm test` runs the motion/defaults checks.
 
 ---
@@ -69,7 +69,7 @@ dsh plugin --profile <profile> add link:<本地绝对路径>/dsh-ui-appearance
 ## 贡献约束
 
 - 不要把个人壁纸或本机路径加进仓库或打包产物。
-- 每帧工作不要放进流式热路径（用防抖同步、缓存测量值）。
+- 每帧工作不要放进流式热路径：普通消息增长不得重跑 `applyBackground`/`tagDom`；复用主题 override；忽略插件自己切换的 `hidden`；合并滚动 follow-up 帧；用户翻看历史时不做自动贴底的测量。
 - `npm test` 跑动效与默认值检查。
 
 ## 验收
@@ -77,4 +77,3 @@ dsh plugin --profile <profile> add link:<本地绝对路径>/dsh-ui-appearance
 ```sh
 npm test
 ```
-
